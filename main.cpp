@@ -9,7 +9,6 @@
 #include <ctime>
 #include <cstdlib>
 #ifdef _WIN32
-#define NOMINMAX
 #include <windows.h>
 #endif
 using namespace std;
@@ -181,7 +180,7 @@ void printProduct(const Product& p) {
          << "  Created: " << p.dateCreated << " PHT | Updated: " << p.lastUpdated << " PHT\n";
 }
 void addProduct() {
-    cout << "========== ADD PRODUCT ==========\n";
+    cout << "========================================= ADD PRODUCT =========================================\n";
     Product p;
     p.id = nextProductId();
     p.dateCreated = nowText();
@@ -195,7 +194,7 @@ void addProduct() {
          << "Product ID: " << p.id << "\nCreated: " << p.dateCreated << " (PHT)\n";
 }
 void viewProducts() {
-    cout << "========== ALL PRODUCTS ==========\n";
+    cout << "========================================= ALL PRODUCTS =========================================\n";
     if (products.empty()) { cout << "No products found.\n"; return; }
     productHeader(); for (const auto& p:products) printProduct(p);
 }
@@ -245,7 +244,7 @@ void stockOut() {
         <<" | Remaining stock: "<<products[i].quantity<<'\n';
 }
 void lowStockReport() {
-    cout<<"========== LOW STOCK REPORT ==========\n"; bool found=false; productHeader();
+    cout<<"========================================= LOW STOCK REPORT =========================================\n"; bool found=false; productHeader();
     for(const auto& p:products) if(p.quantity<=p.minimumStock) { printProduct(p); found=true; }
     if(!found) cout<<"No products at or below minimum stock.\n";
 }
