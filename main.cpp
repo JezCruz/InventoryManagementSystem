@@ -302,6 +302,11 @@ void showMenu() {
         <<"============================================\n";
 }
 int main() {
+#ifdef _WIN32
+    // Set Windows console input/output to UTF-8 so ₱ displays correctly.
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+#endif
     loadProducts(); loadTransactions(); clearScreen();
     if(!adminLogin()) return 0;
     int choice;
