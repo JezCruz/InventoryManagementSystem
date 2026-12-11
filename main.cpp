@@ -249,7 +249,7 @@ void inventoryValuation() {
     long long units=0; double value=0;
     for(const auto& p:products) { units+=p.quantity; value+=p.price*p.quantity; }
     cout<<"Product types: "<<products.size()<<"\nTotal units: "<<units
-        <<"\nTotal inventory value: P"<<formatAmount(value)<<'\n';
+        <<"\nTotal inventory value: ₱"<<formatAmount(value)<<'\n';
 }
 void transactionHistory() {
     if(transactions.empty()) { cout<<"No transactions recorded.\n"; return; }
@@ -276,7 +276,7 @@ void dashboard() {
     for(const auto& p:products) { units+=p.quantity; value+=p.price*p.quantity; if(p.quantity<=p.minimumStock) ++low; }
     cout<<"========== INVENTORY DASHBOARD ==========\n"
         <<"Product types: "<<products.size()<<"\nTotal units: "<<units<<"\nLow-stock products: "<<low
-        <<"\nTransactions: "<<transactions.size()<<"\nInventory value: P"<<formatAmount(value)<<'\n';
+        <<"\nTransactions: "<<transactions.size()<<"\nInventory value: ₱"<<formatAmount(value)<<'\n';
 }
 bool adminLogin() {
     const string USER="admin", PASS="admin123";
