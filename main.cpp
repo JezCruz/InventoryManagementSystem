@@ -8,6 +8,10 @@
 #include <algorithm>
 #include <ctime>
 #include <cstdlib>
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#endif
 using namespace std;
 
 struct Product { string id, name, category, dateCreated, lastUpdated; double price{}; int quantity{}, minimumStock{}; };
