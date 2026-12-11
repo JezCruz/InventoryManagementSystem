@@ -123,6 +123,12 @@ bool readTextCancelable(const string& prompt, string& value) {
         cout << "This field is required.\n";
     }
 }
+bool readOptionalTextCancelable(const string& prompt, string& value) {
+    cout << prompt << "(leave blank to keep current / type C to cancel): ";
+    if (!getline(cin, value) || isCancelCommand(value)) return false;
+    value = clean(value);
+    return true;
+}
 bool readIntCancelable(const string& prompt, int& value, int minimum = 0) {
     string line;
     while (true) {
@@ -234,32 +240,32 @@ void printProductDetails(const Product& p) {
          << "    Last Updated : " << p.lastUpdated << " PHT\n";
 }
 void addProduct() {
-    cout << "========================================= ADD PRODUCT =========================================\\n";
+    cout << "========================================= ADD PRODUCT =========================================\n";
     Product p;
     p.id = nextProductId();
     p.dateCreated = nowText();
     p.lastUpdated = p.dateCreated;
-    cout << "Generated Product ID: " << p.id << '\\n';
+    cout << "Generated Product ID: " << p.id << '\n';
 
     if (!readTextCancelable("Product name: ", p.name) ||
         !readTextCancelable("Category: ", p.category) ||
         !readDoubleCancelable("Unit price: ", p.price) ||
         !readIntCancelable("Initial quantity: ", p.quantity) ||
         !readIntCancelable("Minimum stock level: ", p.minimumStock)) {
-        cout << "Add Product cancelled. No changes were saved.\\n";
+        cout << "Add Product cancelled. No changes were saved.\n";
         return;
     }
 
     if (!confirmAction("Save this product?")) {
-        cout << "Add Product cancelled. No changes were saved.\\n";
+        cout << "Add Product cancelled. No changes were saved.\n";
         return;
     }
 
     products.push_back(p);
     saveProducts();
     recordTransaction(p, "INITIAL STOCK", p.quantity, p.price * p.quantity);
-    cout << "Product added successfully.\\n"
-         << "Product ID: " << p.id << "\\nCreated: " << p.dateCreated << " (PHT)\\n";
+    cout << "Product added successfully.\n"
+         << "Product ID: " << p.id << "\nCreated: " << p.dateCreated << " (PHT)\n";
 }
 void viewProducts() {
     cout << string(118, '=') << '\n'
@@ -289,11 +295,11 @@ void viewProducts() {
 void searchProduct() {
     string id;
     if (!readTextCancelable("Product ID: ", id)) {
-        cout << "Search cancelled.\\n";
+        cout << "Search cancelled.\n";
         return;
     }
     int i = findProduct(id);
-    if (i < 0) { cout << "Product not found.\\n"; return; }
+    if (i < 0) { cout << "Product not found.\n"; return; }
     productHeader();
     printProduct(products[i]);
     printProductDetails(products[i]);
@@ -301,92 +307,92 @@ void searchProduct() {
 void updateProduct() {
     string id;
     if (!readTextCancelable("Product ID to update: ", id)) {
-        cout << "Update cancelled. No changes were saved.\\n";
+        cout << "Update cancelled. No changes were saved.\n";
         return;
     }
     int i = findProduct(id);
-    if (i < 0) { cout << "Product not found.\\n"; return; }
+    if (i < 0) { cout << "Product not found.\n"; return; }
 
     Product updated = products[i];
     string input;
-    cout << "Current name: " << updated.name << "\\n";
-    if (!readTextCancelable("New name (C cancels): ", input)) {
-        cout << "Update cancelled. No changes were saved.\\n";
+    cout << "Current name: " << updated.name << "\n";
+    if (!readOptionalTextCancelable("New name: ", input)) {
+        cout << "Update cancelled. No changes were saved.\n";
         return;
     }
     if (!input.empty()) updated.name = clean(input);
 
-    cout << "Current category: " << updated.category << "\\n";
-    if (!readTextCancelable("New category (C cancels): ", input)) {
-        cout << "Update cancelled. No changes were saved.\\n";
+    cout << "Current category: " << updated.category << "\n";
+    if (!readOptionalTextCancelable("New category: ", input)) {
+        cout << "Update cancelled. No changes were saved.\n";
         return;
     }
     if (!input.empty()) updated.category = clean(input);
 
-    cout << "Current price: ₱" << formatAmount(updated.price) << '\\n';
+    cout << "Current price: ₱" << formatAmount(updated.price) << '\n';
     double price;
     if (!readDoubleCancelable("New price: ", price)) {
-        cout << "Update cancelled. No changes were saved.\\n";
+        cout << "Update cancelled. No changes were saved.\n";
         return;
     }
     updated.price = price;
 
-    cout << "Current minimum stock: " << updated.minimumStock << '\\n';
+    cout << "Current minimum stock: " << updated.minimumStock << '\n';
     int minimum;
     if (!readIntCancelable("New minimum stock level: ", minimum)) {
-        cout << "Update cancelled. No changes were saved.\\n";
+        cout << "Update cancelled. No changes were saved.\n";
         return;
     }
     updated.minimumStock = minimum;
 
     if (!confirmAction("Save these changes?")) {
-        cout << "Update cancelled. No changes were saved.\\n";
+        cout << "Update cancelled. No changes were saved.\n";
         return;
     }
 
     updated.lastUpdated = nowText();
     products[i] = updated;
     saveProducts();
-    cout << "Product updated successfully.\\nLast updated: "
-         << updated.lastUpdated << " (PHT)\\n";
+    cout << "Product updated successfully.\nLast updated: "
+         << updated.lastUpdated << " (PHT)\n";
 }
 void deleteProduct() {
     string id;
     if (!readTextCancelable("Product ID to delete: ", id)) {
-        cout << "Delete cancelled.\\n";
+        cout << "Delete cancelled.\n";
         return;
     }
     int i = findProduct(id);
-    if (i < 0) { cout << "Product not found.\\n"; return; }
+    if (i < 0) { cout << "Product not found.\n"; return; }
 
     productHeader();
     printProduct(products[i]);
     printProductDetails(products[i]);
     if (!confirmAction("Permanently delete this product?")) {
-        cout << "Deletion cancelled. Product was not changed.\\n";
+        cout << "Deletion cancelled. Product was not changed.\n";
         return;
     }
 
     products.erase(products.begin() + i);
     saveProducts();
-    cout << "Product deleted. Transaction history retained.\\n";
+    cout << "Product deleted. Transaction history retained.\n";
 }
 void stockIn() {
     string id;
     if (!readTextCancelable("Product ID: ", id)) {
-        cout << "Stock In cancelled.\\n";
+        cout << "Stock In cancelled.\n";
         return;
     }
     int i = findProduct(id);
-    if (i < 0) { cout << "Product not found.\\n"; return; }
+    if (i < 0) { cout << "Product not found.\n"; return; }
 
     int quantity;
     if (!readIntCancelable("Quantity to add: ", quantity, 1)) {
-        cout << "Stock In cancelled. No changes were saved.\\n";
+        cout << "Stock In cancelled. No changes were saved.\n";
         return;
     }
     if (!confirmAction("Confirm Stock In?")) {
-        cout << "Stock In cancelled. No changes were saved.\\n";
+        cout << "Stock In cancelled. No changes were saved.\n";
         return;
     }
 
@@ -394,29 +400,29 @@ void stockIn() {
     products[i].lastUpdated = nowText();
     saveProducts();
     recordTransaction(products[i], "STOCK IN", quantity, products[i].price * quantity);
-    cout << "Stock-in complete. New stock: " << products[i].quantity << '\\n';
+    cout << "Stock-in complete. New stock: " << products[i].quantity << '\n';
 }
 void stockOut() {
     string id;
     if (!readTextCancelable("Product ID: ", id)) {
-        cout << "Stock Out cancelled.\\n";
+        cout << "Stock Out cancelled.\n";
         return;
     }
     int i = findProduct(id);
-    if (i < 0) { cout << "Product not found.\\n"; return; }
+    if (i < 0) { cout << "Product not found.\n"; return; }
 
-    cout << "Available stock: " << products[i].quantity << '\\n';
+    cout << "Available stock: " << products[i].quantity << '\n';
     int quantity;
     if (!readIntCancelable("Quantity to release: ", quantity, 1)) {
-        cout << "Stock Out cancelled. No changes were saved.\\n";
+        cout << "Stock Out cancelled. No changes were saved.\n";
         return;
     }
     if (quantity > products[i].quantity) {
-        cout << "Insufficient stock. Transaction rejected.\\n";
+        cout << "Insufficient stock. Transaction rejected.\n";
         return;
     }
     if (!confirmAction("Confirm Stock Out?")) {
-        cout << "Stock Out cancelled. No changes were saved.\\n";
+        cout << "Stock Out cancelled. No changes were saved.\n";
         return;
     }
 
@@ -425,7 +431,7 @@ void stockOut() {
     saveProducts();
     recordTransaction(products[i], "STOCK OUT", quantity, products[i].price * quantity);
     cout << "Stock-out complete. Value: ₱" << formatAmount(products[i].price * quantity)
-         << " | Remaining stock: " << products[i].quantity << '\\n';
+         << " | Remaining stock: " << products[i].quantity << '\n';
 }
 void lowStockReport() {
     cout<<"========================================= LOW STOCK REPORT =========================================\n"; bool found=false; productHeader();
