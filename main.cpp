@@ -161,7 +161,7 @@ void productHeader() {
          << "| " << setw(18) << "PRODUCT ID"
          << "| " << setw(22) << "PRODUCT NAME"
          << "| " << setw(16) << "CATEGORY"
-         << "| " << right << setw(14) << "PRICE"
+         << "| " << right << setw(14) << "PRICE (₱)"
          << " | " << setw(7) << "STOCK"
          << " | " << setw(10) << "MIN.STOCK" << " |\n";
     cout << string(105, '-') << '\n';
