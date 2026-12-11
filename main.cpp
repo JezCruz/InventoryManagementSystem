@@ -157,14 +157,23 @@ void recordTransaction(const Product& p, const string& type, int qty, double val
     transactions.push_back(t); saveTransactions();
 }
 void productHeader() {
-    cout << left << setw(20) << "PRODUCT ID" << setw(24) << "PRODUCT NAME" << setw(18) << "CATEGORY"
-         << right << setw(16) << "PRICE" << setw(9) << "STOCK" << setw(12) << "MIN.STOCK" << '\n';
-    cout << string(99, '-') << '\n';
+    cout << left
+         << "| " << setw(18) << "PRODUCT ID"
+         << "| " << setw(22) << "PRODUCT NAME"
+         << "| " << setw(16) << "CATEGORY"
+         << "| " << right << setw(14) << "PRICE"
+         << " | " << setw(7) << "STOCK"
+         << " | " << setw(10) << "MIN.STOCK" << " |\n";
+    cout << string(105, '-') << '\n';
 }
 void printProduct(const Product& p) {
-    cout << left << setw(20) << p.id << setw(24) << p.name.substr(0,22) << setw(18) << p.category.substr(0,16)
-         << right << setw(16) << formatAmount(p.price)
-         << setw(9) << p.quantity << setw(12) << p.minimumStock << '\n'
+    cout << left
+         << "| " << setw(18) << p.id
+         << "| " << setw(22) << p.name.substr(0,22)
+         << "| " << setw(16) << p.category.substr(0,16)
+         << "| " << right << setw(14) << formatAmount(p.price)
+         << " | " << setw(7) << p.quantity
+         << " | " << setw(10) << p.minimumStock << " |\n"
          << "  Created: " << p.dateCreated << " PHT | Updated: " << p.lastUpdated << " PHT\n";
 }
 void addProduct() {
@@ -244,13 +253,23 @@ void inventoryValuation() {
 }
 void transactionHistory() {
     if(transactions.empty()) { cout<<"No transactions recorded.\n"; return; }
-    cout<<left<<setw(18)<<"TRANSACTION ID"<<setw(18)<<"PRODUCT ID"<<setw(22)<<"PRODUCT"
-        <<setw(16)<<"TYPE"<<right<<setw(7)<<"QTY"<<setw(16)<<"VALUE"<<"   DATE / TIME\n"
-        <<string(125,'-')<<'\n';
+    cout << left
+         << "| " << setw(16) << "TRANSACTION ID"
+         << "| " << setw(16) << "PRODUCT ID"
+         << "| " << setw(20) << "PRODUCT"
+         << "| " << setw(14) << "TYPE"
+         << "| " << right << setw(6) << "QTY"
+         << " | " << setw(14) << "VALUE" << " | DATE / TIME (PHT) |\n";
+    cout << string(125, '-') << '\n';
     for(const auto& t:transactions)
-        cout<<left<<setw(18)<<t.id<<setw(18)<<t.productId<<setw(22)<<t.productName.substr(0,20)
-            <<setw(16)<<t.type<<right<<setw(7)<<t.quantity<<setw(16)<<formatAmount(t.totalValue)
-            <<"   "<<t.dateTime<<" PHT"<<'\n';
+        cout << left
+             << "| " << setw(16) << t.id
+             << "| " << setw(16) << t.productId
+             << "| " << setw(20) << t.productName.substr(0,20)
+             << "| " << setw(14) << t.type
+             << "| " << right << setw(6) << t.quantity
+             << " | " << setw(14) << formatAmount(t.totalValue)
+             << " | " << t.dateTime << " |\n";
 }
 void dashboard() {
     long long units=0; double value=0; int low=0;
