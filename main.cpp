@@ -10,7 +10,7 @@
 #include <cstdlib>
 using namespace std;
 
-struct Product { string id, name, category; double price{}; int quantity{}, minimumStock{}; };
+struct Product { string id, name, category, dateCreated, lastUpdated; double price{}; int quantity{}, minimumStock{}; };
 struct Transaction { string id, productId, productName, type, dateTime; int quantity{}; double totalValue{}; };
 
 const string PRODUCT_FILE = "products.txt";
@@ -34,13 +34,40 @@ string clean(string s) {
     return s;
 }
 string nowText() {
-    time_t now = time(nullptr); tm local{};
+    // Philippine Time (UTC+8), regardless of the computer's configured timezone.
+    time_t now = time(nullptr) + 8 * 60 * 60;
+    tm local{};
 #ifdef _WIN32
-    localtime_s(&local, &now);
+    gmtime_s(&local, &now);
 #else
-    localtime_r(&now, &local);
+    gmtime_r(&now, &local);
 #endif
     ostringstream out; out << put_time(&local, "%Y-%m-%d %H:%M:%S"); return out.str();
+}
+string generateId(const string& prefix, const vector<string>& existingIds) {
+    string date = nowText().substr(0, 10);
+    date.erase(remove(date.begin(), date.end(), '-'), date.end());
+    string stem = prefix + date + "-";
+    int highest = 0;
+    for (const string& id : existingIds) {
+        if (id.rfind(stem, 0) == 0) {
+            try { highest = max(highest, stoi(id.substr(stem.size()))); }
+            catch (...) { /* Ignore malformed ID suffixes. */ }
+        }
+    }
+    ostringstream out;
+    out << stem << setw(4) << setfill('0') << highest + 1;
+    return out.str();
+}
+string nextProductId() {
+    vector<string> ids;
+    for (const auto& p : products) ids.push_back(p.id);
+    return generateId("PRD-", ids);
+}
+string nextTransactionId() {
+    vector<string> ids;
+    for (const auto& t : transactions) ids.push_back(t.id);
+    return generateId("TRX-", ids);
 }
 string readText(const string& prompt) {
     string s;
@@ -76,7 +103,8 @@ void saveProducts() {
     ofstream f(PRODUCT_FILE);
     for (const auto& p : products)
         f << p.id << '|' << p.name << '|' << p.category << '|'
-          << fixed << setprecision(2) << p.price << '|' << p.quantity << '|' << p.minimumStock << '\n';
+          << fixed << setprecision(2) << p.price << '|' << p.quantity << '|' << p.minimumStock
+          << '|' << p.dateCreated << '|' << p.lastUpdated << '\n';
     if (!f) cout << "Warning: could not save products file.\n";
 }
 void saveTransactions() {
@@ -91,7 +119,11 @@ void loadProducts() {
     while (getline(f, line)) {
         stringstream ss(line); Product p; string price, qty, minQty;
         if (getline(ss,p.id,'|') && getline(ss,p.name,'|') && getline(ss,p.category,'|') &&
-            getline(ss,price,'|') && getline(ss,qty,'|') && getline(ss,minQty)) {
+            getline(ss,price,'|') && getline(ss,qty,'|') && getline(ss,minQty,'|')) {
+            getline(ss, p.dateCreated, '|');
+            getline(ss, p.lastUpdated);
+            if (p.dateCreated.empty()) p.dateCreated = "N/A (legacy record)";
+            if (p.lastUpdated.empty()) p.lastUpdated = p.dateCreated;
             try { p.price=stod(price); p.quantity=stoi(qty); p.minimumStock=stoi(minQty); products.push_back(p); }
             catch (...) { /* Ignore malformed records. */ }
         }
@@ -110,7 +142,7 @@ void loadTransactions() {
 }
 void recordTransaction(const Product& p, const string& type, int qty, double value) {
     Transaction t;
-    t.id = "T" + to_string(transactions.size()+1); t.productId=p.id; t.productName=p.name;
+    t.id = nextTransactionId(); t.productId=p.id; t.productName=p.name;
     t.type=type; t.quantity=qty; t.totalValue=value; t.dateTime=nowText();
     transactions.push_back(t); saveTransactions();
 }
@@ -122,17 +154,22 @@ void productHeader() {
 void printProduct(const Product& p) {
     cout << left << setw(10) << p.id << setw(23) << p.name.substr(0,21) << setw(17) << p.category.substr(0,15)
          << right << setw(12) << fixed << setprecision(2) << p.price
-         << setw(9) << p.quantity << setw(12) << p.minimumStock << '\n';
+         << setw(9) << p.quantity << setw(12) << p.minimumStock << '\n'
+         << "  Created: " << p.dateCreated << " PHT | Updated: " << p.lastUpdated << " PHT\n";
 }
 void addProduct() {
     cout << "========== ADD PRODUCT ==========\n";
-    Product p; p.id=readText("Product ID: ");
-    if (findProduct(p.id) >= 0) { cout << "Product ID already exists.\n"; return; }
+    Product p;
+    p.id = nextProductId();
+    p.dateCreated = nowText();
+    p.lastUpdated = p.dateCreated;
+    cout << "Generated Product ID: " << p.id << '\n';
     p.name=readText("Product name: "); p.category=readText("Category: ");
     p.price=readDouble("Unit price: "); p.quantity=readInt("Initial quantity: ");
     p.minimumStock=readInt("Minimum stock level: ");
     products.push_back(p); saveProducts(); recordTransaction(p,"INITIAL STOCK",p.quantity,p.price*p.quantity);
-    cout << "Product added successfully.\n";
+    cout << "Product added successfully.\n"
+         << "Product ID: " << p.id << "\nCreated: " << p.dateCreated << " (PHT)\n";
 }
 void viewProducts() {
     cout << "========== ALL PRODUCTS ==========\n";
@@ -156,7 +193,9 @@ void updateProduct() {
     cout << "Current minimum stock: " << p.minimumStock << "\nNew minimum stock (-1 keeps current): ";
     int m; while(!(cin>>m) || m < -1) { cout<<"Enter valid quantity or -1: "; cin.clear(); cin.ignore(numeric_limits<streamsize>::max(),'\n'); }
     cin.ignore(numeric_limits<streamsize>::max(),'\n'); if(m>=0) p.minimumStock=m;
-    saveProducts(); cout << "Product updated.\n";
+    p.lastUpdated = nowText();
+    saveProducts();
+    cout << "Product updated.\nLast updated: " << p.lastUpdated << " (PHT)\n";
 }
 void deleteProduct() {
     string id=readText("Product ID to delete: "); int i=findProduct(id);
@@ -198,9 +237,9 @@ void transactionHistory() {
     cout<<left<<setw(9)<<"TXN ID"<<setw(9)<<"PROD ID"<<setw(21)<<"PRODUCT"<<setw(16)<<"TYPE"
         <<right<<setw(7)<<"QTY"<<setw(12)<<"VALUE"<<"   DATE / TIME\n"<<string(100,'-')<<'\n';
     for(const auto& t:transactions)
-        cout<<left<<setw(9)<<t.id<<setw(9)<<t.productId<<setw(21)<<t.productName.substr(0,19)
+        cout<<left<<setw(18)<<t.id<<setw(18)<<t.productId<<setw(21)<<t.productName.substr(0,19)
             <<setw(16)<<t.type<<right<<setw(7)<<t.quantity<<setw(12)<<fixed<<setprecision(2)<<t.totalValue
-            <<"   "<<t.dateTime<<'\n';
+            <<"   "<<t.dateTime<<" PHT"<<'\n';
 }
 void dashboard() {
     long long units=0; double value=0; int low=0;
