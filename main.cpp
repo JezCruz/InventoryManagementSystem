@@ -160,24 +160,29 @@ void recordTransaction(const Product& p, const string& type, int qty, double val
     transactions.push_back(t); saveTransactions();
 }
 void productHeader() {
-    cout << left
+    cout << "  "
+         << left
          << "| " << setw(18) << "PRODUCT ID"
          << "| " << setw(22) << "PRODUCT NAME"
-         << "| " << setw(16) << "CATEGORY"
-         << "| " << right << setw(14) << "PRICE (₱)"
-         << " | " << setw(7) << "STOCK"
-         << " | " << setw(10) << "MIN.STOCK" << " |\n";
-    cout << string(105, '-') << '\n';
+         << "| " << setw(24) << "CATEGORY"
+         << "| " << right << setw(16) << "PRICE (₱)"
+         << " | " << setw(8) << "STOCK"
+         << " | " << setw(8) << "MIN" << " |\n";
+    cout << "  " << string(116, '-') << '\n';
 }
 void printProduct(const Product& p) {
-    cout << left
+    cout << "  " << left
          << "| " << setw(18) << p.id
          << "| " << setw(22) << p.name.substr(0,22)
-         << "| " << setw(16) << p.category.substr(0,16)
-         << "| " << right << setw(14) << formatAmount(p.price)
-         << " | " << setw(7) << p.quantity
-         << " | " << setw(10) << p.minimumStock << " |\n"
-         << "  Created: " << p.dateCreated << " PHT | Updated: " << p.lastUpdated << " PHT\n";
+         << "| " << setw(24) << p.category.substr(0,24)
+         << "| " << right << setw(16) << ("₱" + formatAmount(p.price))
+         << " | " << setw(8) << p.quantity
+         << " | " << setw(8) << p.minimumStock << " |\n";
+}
+void printProductDetails(const Product& p) {
+    cout << "  Product: " << p.id << " - " << p.name << '\n'
+         << "    Created      : " << p.dateCreated << " PHT\n"
+         << "    Last Updated : " << p.lastUpdated << " PHT\n";
 }
 void addProduct() {
     cout << "========================================= ADD PRODUCT =========================================\n";
@@ -194,14 +199,34 @@ void addProduct() {
          << "Product ID: " << p.id << "\nCreated: " << p.dateCreated << " (PHT)\n";
 }
 void viewProducts() {
-    cout << "========================================= ALL PRODUCTS =========================================\n";
-    if (products.empty()) { cout << "No products found.\n"; return; }
-    productHeader(); for (const auto& p:products) printProduct(p);
+    cout << string(118, '=') << '\n'
+         << "                                      ALL PRODUCTS\n"
+         << string(118, '=') << "\n\n";
+    if (products.empty()) { cout << "  No products found.\n"; return; }
+
+    productHeader();
+    long long totalUnits = 0;
+    for (const auto& p : products) {
+        printProduct(p);
+        totalUnits += p.quantity;
+    }
+
+    cout << "  " << string(116, '-') << "\n\n"
+         << "  PRODUCT DETAILS\n";
+    for (const auto& p : products) {
+        printProductDetails(p);
+        cout << '\n';
+    }
+
+    cout << string(118, '=') << '\n'
+         << "  Total Products : " << products.size() << '\n'
+         << "  Total Units    : " << totalUnits << '\n'
+         << string(118, '=') << '\n';
 }
 void searchProduct() {
     string id=readText("Product ID: "); int i=findProduct(id);
     if (i<0) { cout << "Product not found.\n"; return; }
-    productHeader(); printProduct(products[i]);
+    productHeader(); printProduct(products[i]); printProductDetails(products[i]);
 }
 void updateProduct() {
     string id=readText("Product ID to update: "); int i=findProduct(id);
@@ -222,7 +247,7 @@ void updateProduct() {
 void deleteProduct() {
     string id=readText("Product ID to delete: "); int i=findProduct(id);
     if(i<0) { cout<<"Product not found.\n"; return; }
-    productHeader(); printProduct(products[i]); cout<<"Confirm deletion (Y/N): ";
+    productHeader(); printProduct(products[i]); printProductDetails(products[i]); cout<<"Confirm deletion (Y/N): ";
     char c; cin>>c; cin.ignore(numeric_limits<streamsize>::max(),'\n');
     if(c=='Y'||c=='y') { products.erase(products.begin()+i); saveProducts(); cout<<"Product deleted. Transaction history retained.\n"; }
     else cout<<"Deletion cancelled.\n";
