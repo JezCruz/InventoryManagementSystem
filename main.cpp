@@ -206,7 +206,7 @@ void updateProduct() {
     Product& p=products[i]; string s;
     cout << "Current name: " << p.name << "\nNew name (blank keeps current): "; getline(cin,s); if(!s.empty()) p.name=clean(s);
     cout << "Current category: " << p.category << "\nNew category (blank keeps current): "; getline(cin,s); if(!s.empty()) p.category=clean(s);
-    cout << "Current price: P" << formatAmount(p.price) << "\nNew price (-1 keeps current): ";
+    cout << "Current price: ₱" << formatAmount(p.price) << "\nNew price (-1 keeps current): ";
     double price; while(!(cin>>price) || (price<0 && price!=-1)) { cout<<"Enter valid price or -1: "; cin.clear(); cin.ignore(numeric_limits<streamsize>::max(),'\n'); }
     cin.ignore(numeric_limits<streamsize>::max(),'\n'); if(price>=0) p.price=price;
     cout << "Current minimum stock: " << p.minimumStock << "\nNew minimum stock (-1 keeps current): ";
@@ -237,7 +237,7 @@ void stockOut() {
     cout<<"Available stock: "<<products[i].quantity<<'\n'; int q=readInt("Quantity to release: ",1);
     if(q>products[i].quantity) { cout<<"Insufficient stock. Transaction rejected.\n"; return; }
     products[i].quantity-=q; saveProducts(); recordTransaction(products[i],"STOCK OUT",q,products[i].price*q);
-    cout<<"Stock-out complete. Value: P"<<formatAmount(products[i].price*q)
+    cout<<"Stock-out complete. Value: ₱"<<formatAmount(products[i].price*q)
         <<" | Remaining stock: "<<products[i].quantity<<'\n';
 }
 void lowStockReport() {
@@ -259,7 +259,7 @@ void transactionHistory() {
          << "| " << setw(20) << "PRODUCT"
          << "| " << setw(14) << "TYPE"
          << "| " << right << setw(6) << "QTY"
-         << " | " << setw(14) << "VALUE" << " | DATE / TIME (PHT) |\n";
+         << " | " << setw(14) << "VALUE (₱)" << " | DATE / TIME (PHT) |\n";
     cout << string(125, '-') << '\n';
     for(const auto& t:transactions)
         cout << left
