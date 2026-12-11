@@ -69,6 +69,16 @@ string nextTransactionId() {
     for (const auto& t : transactions) ids.push_back(t.id);
     return generateId("TRX-", ids);
 }
+string formatAmount(double amount) {
+    ostringstream raw;
+    raw << fixed << setprecision(2) << amount;
+    string result = raw.str();
+    size_t decimalPoint = result.find('.');
+    int firstDigit = (result[0] == '-') ? 1 : 0;
+    for (int pos = static_cast<int>(decimalPoint) - 3; pos > firstDigit; pos -= 3)
+        result.insert(static_cast<size_t>(pos), ",");
+    return result;
+}
 string readText(const string& prompt) {
     string s;
     do { cout << prompt; getline(cin, s); s = clean(s);
@@ -147,13 +157,13 @@ void recordTransaction(const Product& p, const string& type, int qty, double val
     transactions.push_back(t); saveTransactions();
 }
 void productHeader() {
-    cout << left << setw(10) << "ID" << setw(23) << "PRODUCT" << setw(17) << "CATEGORY"
-         << right << setw(12) << "PRICE" << setw(9) << "STOCK" << setw(12) << "MIN.STOCK" << '\n';
-    cout << string(83,'-') << '\n';
+    cout << left << setw(20) << "PRODUCT ID" << setw(24) << "PRODUCT NAME" << setw(18) << "CATEGORY"
+         << right << setw(16) << "PRICE" << setw(9) << "STOCK" << setw(12) << "MIN.STOCK" << '\n';
+    cout << string(99, '-') << '\n';
 }
 void printProduct(const Product& p) {
-    cout << left << setw(10) << p.id << setw(23) << p.name.substr(0,21) << setw(17) << p.category.substr(0,15)
-         << right << setw(12) << fixed << setprecision(2) << p.price
+    cout << left << setw(20) << p.id << setw(24) << p.name.substr(0,22) << setw(18) << p.category.substr(0,16)
+         << right << setw(16) << formatAmount(p.price)
          << setw(9) << p.quantity << setw(12) << p.minimumStock << '\n'
          << "  Created: " << p.dateCreated << " PHT | Updated: " << p.lastUpdated << " PHT\n";
 }
@@ -187,7 +197,7 @@ void updateProduct() {
     Product& p=products[i]; string s;
     cout << "Current name: " << p.name << "\nNew name (blank keeps current): "; getline(cin,s); if(!s.empty()) p.name=clean(s);
     cout << "Current category: " << p.category << "\nNew category (blank keeps current): "; getline(cin,s); if(!s.empty()) p.category=clean(s);
-    cout << "Current price: " << p.price << "\nNew price (-1 keeps current): ";
+    cout << "Current price: P" << formatAmount(p.price) << "\nNew price (-1 keeps current): ";
     double price; while(!(cin>>price) || (price<0 && price!=-1)) { cout<<"Enter valid price or -1: "; cin.clear(); cin.ignore(numeric_limits<streamsize>::max(),'\n'); }
     cin.ignore(numeric_limits<streamsize>::max(),'\n'); if(price>=0) p.price=price;
     cout << "Current minimum stock: " << p.minimumStock << "\nNew minimum stock (-1 keeps current): ";
@@ -218,7 +228,7 @@ void stockOut() {
     cout<<"Available stock: "<<products[i].quantity<<'\n'; int q=readInt("Quantity to release: ",1);
     if(q>products[i].quantity) { cout<<"Insufficient stock. Transaction rejected.\n"; return; }
     products[i].quantity-=q; saveProducts(); recordTransaction(products[i],"STOCK OUT",q,products[i].price*q);
-    cout<<fixed<<setprecision(2)<<"Stock-out complete. Value: P"<<products[i].price*q
+    cout<<"Stock-out complete. Value: P"<<formatAmount(products[i].price*q)
         <<" | Remaining stock: "<<products[i].quantity<<'\n';
 }
 void lowStockReport() {
@@ -229,16 +239,17 @@ void lowStockReport() {
 void inventoryValuation() {
     long long units=0; double value=0;
     for(const auto& p:products) { units+=p.quantity; value+=p.price*p.quantity; }
-    cout<<fixed<<setprecision(2)<<"Product types: "<<products.size()<<"\nTotal units: "<<units
-        <<"\nTotal inventory value: P"<<value<<'\n';
+    cout<<"Product types: "<<products.size()<<"\nTotal units: "<<units
+        <<"\nTotal inventory value: P"<<formatAmount(value)<<'\n';
 }
 void transactionHistory() {
     if(transactions.empty()) { cout<<"No transactions recorded.\n"; return; }
-    cout<<left<<setw(9)<<"TXN ID"<<setw(9)<<"PROD ID"<<setw(21)<<"PRODUCT"<<setw(16)<<"TYPE"
-        <<right<<setw(7)<<"QTY"<<setw(12)<<"VALUE"<<"   DATE / TIME\n"<<string(100,'-')<<'\n';
+    cout<<left<<setw(18)<<"TRANSACTION ID"<<setw(18)<<"PRODUCT ID"<<setw(22)<<"PRODUCT"
+        <<setw(16)<<"TYPE"<<right<<setw(7)<<"QTY"<<setw(16)<<"VALUE"<<"   DATE / TIME\n"
+        <<string(125,'-')<<'\n';
     for(const auto& t:transactions)
-        cout<<left<<setw(18)<<t.id<<setw(18)<<t.productId<<setw(21)<<t.productName.substr(0,19)
-            <<setw(16)<<t.type<<right<<setw(7)<<t.quantity<<setw(12)<<fixed<<setprecision(2)<<t.totalValue
+        cout<<left<<setw(18)<<t.id<<setw(18)<<t.productId<<setw(22)<<t.productName.substr(0,20)
+            <<setw(16)<<t.type<<right<<setw(7)<<t.quantity<<setw(16)<<formatAmount(t.totalValue)
             <<"   "<<t.dateTime<<" PHT"<<'\n';
 }
 void dashboard() {
@@ -246,7 +257,7 @@ void dashboard() {
     for(const auto& p:products) { units+=p.quantity; value+=p.price*p.quantity; if(p.quantity<=p.minimumStock) ++low; }
     cout<<"========== INVENTORY DASHBOARD ==========\n"
         <<"Product types: "<<products.size()<<"\nTotal units: "<<units<<"\nLow-stock products: "<<low
-        <<"\nTransactions: "<<transactions.size()<<"\nInventory value: P"<<fixed<<setprecision(2)<<value<<'\n';
+        <<"\nTransactions: "<<transactions.size()<<"\nInventory value: P"<<formatAmount(value)<<'\n';
 }
 bool adminLogin() {
     const string USER="admin", PASS="admin123";
